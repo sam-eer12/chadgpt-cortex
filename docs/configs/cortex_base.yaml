@@ -1,0 +1,133 @@
+# Proposed architecture preset. See ../ChadGPT-Cortex-Model-Family.md.
+preset: cortex_base
+target_unique_parameters: 125066752
+
+decision_model:
+  architecture: causal_transformer
+  initialization: from_scratch
+  input_dim: 512
+  hidden_dim: 256
+  blocks: 3
+  query_heads: 4
+  kv_heads: 1
+  head_dim: 64
+  ffn_dim: 1024
+  activation: gelu
+  normalization: pre_layernorm
+  norm_eps: 0.00001
+  qkv_bias: false
+  attention_output_bias: true
+  ffn_bias: true
+  dropout: 0.0
+  positional_encoding: rope
+  rope_theta: 10000
+  max_context: 1024
+  shared_token_embeddings: true
+  input_projection_bias: false
+  control_projection_bias: false
+  output_dim: 28
+  output_heads:
+    ring_activation: 9
+    local_halting: 9
+    stack_halting: 3
+    global_halting: 1
+    communication_priority: 3
+    confidence: 1
+    verification: 1
+    response: 1
+  final_normalization: false
+  separate_lm_head: false
+
+cortex:
+  name: ChadGPT-Cortex-Base
+  vocab_size: 50264
+  context_length: 1024
+  initialization: from_scratch
+  tie_embeddings: true
+  output_head_bias: false
+  final_normalization: layernorm
+  final_norm_eps: 0.00001
+  worker:
+    concentric_levels: 3
+    rings_per_stack: 3
+    blocks_per_ring: 4
+    hidden_dim: 512
+    ffn_dim: 1792
+    query_heads: 8
+    kv_heads: 2
+    head_dim: 64
+    activation: gelu
+    normalization: pre_layernorm
+    norm_eps: 0.00001
+    qkv_bias: false
+    attention_output_bias: true
+    ffn_bias: true
+    dropout: 0.0
+    position_encoding: rope
+    rope_theta: 10000
+  spine:
+    bridges: 6
+    direction: forward
+    blocks_per_bridge: 1
+    hidden_dim: 256
+    ffn_dim: 1024
+    query_heads: 4
+    kv_heads: 1
+    head_dim: 64
+    activation: gelu
+    normalization: pre_layernorm
+    norm_eps: 0.00001
+    qkv_bias: false
+    attention_output_bias: true
+    ffn_bias: true
+    dropout: 0.0
+    position_encoding: rope
+    rope_theta: 10000
+    projection_bias: false
+  radial:
+    direction: outward
+    shared_projections: 2
+    projection_bias: false
+  multiplexer:
+    slots: 8
+    hidden_dim: 512
+    heads: 8
+    causal: true
+    slot_initialization: fixed_distinct_encodings
+    projection_bias: false
+    readout: mean
+  routing:
+    controller: decision_model
+    initial_mode: fixed
+    target_top_k: 3
+    adaptive_halting: true
+  reasoning:
+    shared_weights: true
+    initial_local_passes: 1
+    initial_stack_passes: 1
+    initial_global_passes: 1
+    max_local_passes: 4
+    max_stack_passes: 2
+    max_global_passes: 2
+    max_worker_block_executions: 576
+    shared_learned_local_pass_embeddings: 4
+  cache:
+    strategy: exact_per_pass
+  personality_adapters: false
+  continual_learning: false
+
+tokenizer:
+  type: extended_gpt2
+  base_encoding: gpt2
+  vocab_size: 50264
+  special_tokens:
+    "<|endoftext|>": 50256
+    "<|im_start|>": 50257
+    "<|im_end|>": 50258
+    "<|think_start|>": 50259
+    "<|think_end|>": 50260
+    "<|verify|>": 50261
+    "<|respond|>": 50262
+    "<|memory|>": 50263
+  tie_embeddings: true
+  mask_internal_tokens: true
