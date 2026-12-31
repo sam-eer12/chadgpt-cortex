@@ -1,25 +1,45 @@
-# ChadGPT-Cortex research handbook
+# ChadGPT-Cortex
 
-**Project SLM · Proposed protocol v0.1 · 30 December 2026**
+An experimental transformer architecture built with connected, recurrent rings.
 
-Can a model trained on short reasoning problems solve longer ones more accurately by circulating information through connected transformer rings? The first study compares Cortex with a standard decoder and a simpler recurrent decoder at measured computational budgets.
+[Main notebook](chatgpt-cortex.ipynb) · [Research handbook](docs/README.md)
 
-## Reading order
+## Code
 
-| Document | Decision it supports |
+| Folder | Contents |
 |---|---|
-| [Research purpose](01-Purpose.md) | What would count as evidence for each claim? |
-| [Research guidelines](02-Guidelines.md) | How will we keep comparisons fair and reproducible? |
-| [Methodology](03-Methodology.md) | How do we build, train and evaluate the first experiment? |
-| [Research coverage](04-Coverage.md) | Which models, benchmarks, ablations and later studies belong in scope? |
-| [Test cases](05-Test-Cases.md) | Which failures should stop a run? |
-| [Graphs and reporting](06-Graphs.md) | What data must each run capture? |
+| [model/](model/) | Transformer blocks, KV caching, rings, spine and radial connections |
+| [dataset/](dataset/) | Deterministic graph problems and independent answer verification |
+| [training/](training/) | Training, development evaluation and checkpointing |
+| [evaluation/](evaluation/) | Checkpoint evaluation and per-example predictions |
+| [continual/](continual/) | M8's four-state adapter training, verification, versioning and rollback |
+| [tests/](tests/) | Model and dataset correctness checks |
+| [docs/](docs/) | Research protocol |
 
 ## First run
 
-1. Implement the plain decoder, the shared loop and a fixed two-ring model using the same small transformer block. Use deterministic graph problems with known answers.
-2. Validate the generator against a second solver. Run the five blocking checks in the test plan before spending time on training.
-3. Overfit 128 examples as a pipeline check. Then run one development seed on fresh data. Verify the short-hop task is learnable before interpreting longer-hop scores.
-4. Freeze the protocol, rerun the matched comparisons with independent seeds and produce the primary figures. Leave the held-out test set untouched until configuration selection is complete.
+Use a Python environment with PyTorch installed. From the repository root:
 
-All numbers describing proposed experiments are starting choices. No Cortex training results are reported here. Keep the Markdown files together for relative links to work.
+```bash
+pip install -r requirements.txt
+python -m unittest discover -v
+python -m dataset --debug --data-dir data/debug
+python -m training --model M4 --data-dir data/debug --run-dir runs/overfit_m4 --overfit --epochs 300 --eval-interval 20
+```
+
+All nine model IDs are available from M0 through M8. See [implementation and run commands](docs/07-Implementation.md) for each architecture, the adaptive decision model and the M8 continual-learning workflow.
+
+The serial parity test uses the original ChadGPT implementation in the neighbouring `projectSLM` checkout when available.
+
+For the development run, create the full graph dataset and train using the development split for checkpoint selection.
+
+```bash
+python -m dataset --data-dir data/graphs
+python -m training --model M4 --data-dir data/graphs
+```
+
+After model selection, evaluate the chosen checkpoint on the longer-hop split.
+
+```bash
+python -m evaluation --checkpoint runs/m4_seed17/best.pt --data-dir data/graphs --split longer --output-dir runs/m4_seed17/longer
+```
